@@ -1,0 +1,19 @@
+%% Fonte alternativa (Mermaid) — mesmos nós e arestas dos SVGs. Renderiza no GitHub/mermaid.live.
+%% abrirConexao(): N=5, E=5, V(G)=2
+flowchart TD
+  A1((1)) -->|e1| A2((2))
+  A2 -->|e2 sucesso| A4((4))
+  A2 -.->|e3 Exception| A3((3))
+  A3 -->|e4| A4
+  A4 -->|e5| A5((5))
+
+%% autenticar(): N=7, E=8, V(G)=3
+flowchart TD
+  B1((1)) -->|e1| B2((2))
+  B2 -->|e2| B3((3))
+  B2 -.->|e3 Exception| B5((5))
+  B3 -->|e4 true| B4((4))
+  B3 -->|e5 false| B6((6))
+  B4 -->|e6| B6
+  B5 -->|e7| B6
+  B6 -->|e8| B7((7))

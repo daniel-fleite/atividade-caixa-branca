@@ -1,0 +1,58 @@
+== Compilando LEGADO (original/ intacto + testes) ==
+== Compilando REVISADO (revisado/ + testes) ==
+
+## Suíte LEGADO (original/AutenticacaoLegada.java)
+
+| ID | Método | Caminho | Entrada | Pré-condição | Esperado | Observado | Situação |
+|---|---|---|---|---|---|---|---|
+| CT-L01 | abrirConexao | A-C1 (1-2-4-5) | - | driver jdbc:mysql disponível | conexão != null | conexão != null | PASSOU |
+| CT-L02 | abrirConexao | A-C2 (1-2-3-4-5) | - | nenhum driver/banco indisponível | null | null | PASSOU |
+| CT-L03 | autenticar | B-C1 (1-2-3-4-6-7) | ana / segredo1 | usuário existe; objeto novo | true; ultimo=Ana Souza | true; ultimo=Ana Souza | PASSOU |
+| CT-L04 | autenticar | B-C2 (1-2-3-6-7) | ana / errada | objeto novo (autenticado=false) | false | false | PASSOU |
+| CT-L05 | autenticar | B-C2 (1-2-3-6-7) | "" / "" (limite: vazios) | objeto novo | false | false | PASSOU |
+| CT-L06 | autenticar + abrirConexao | A-C2 -> B-C3 (1-2-5-6-7) | ana / segredo1 | banco indisponível (abrirConexao retorna null -> NPE engolida) | false | false | PASSOU |
+| CT-L07 | autenticar | B-C1 (1-2-3-4-6-7) | admin / Adm#2024 | usuário existe | true; ultimo=Administrador | true; ultimo=Administrador | PASSOU |
+| DF-L01 | autenticar | B-C1 | ana / ' OR '1'='1 | senha correta NÃO informada | false | true | **FALHOU** |
+| DF-L02 | autenticar | B-C1 | admin' --  / qualquer | senha não informada | false | true | **FALHOU** |
+| DF-L03 | autenticar | B-C1 depois B-C2 | 1º ana/segredo1; 2º ana/errada | mesma instância | 2ª chamada=false | 2ª chamada=true | **FALHOU** |
+| DF-L04 | autenticar | B-C1 depois B-C2 | 1º ana/segredo1; 2º admin/errada | mesma instância | ultimo="" | ultimo="Ana Souza" | **FALHOU** |
+| DF-L05 | autenticar + abrirConexao | B-C1, B-C2 | 3 tentativas | banco disponível | recursos não fechados=0 | recursos não fechados=9 | **FALHOU** |
+| DF-L06 | abrirConexao | A-C1 | - | inspeção da URL usada | URL sem credenciais | URL contém user=root&password=*** | **FALHOU** |
+| DF-L07 | autenticar + abrirConexao | A-C2 -> B-C3 | ana / segredo1 | banco indisponível | exceção: falha de infraestrutura sinalizada | retornou false silenciosamente | **FALHOU** |
+| DF-L08 | autenticar | B-C2 | null / null | objeto novo | exceção: IllegalArgumentException | retornou false; SQL=SELECT nome FROM usuarios WHERE usuario = 'null' AND senha = 'null' | **FALHOU** |
+| DF-L09 | autenticar | B-C3 (1-2-5-6-7) | O'Brien / pw1 | usuário O'Brien existe com senha pw1 | true | false | **FALHOU** |
+
+Total: 16 | Passou: 7 | Falhou: 9
+
+Observação: no legado, falhas em DF-* são ESPERADAS (comprovam defeitos). Falhas em CT-*: verificar a tabela acima.
+## Suíte REVISADO (revisado/AutenticacaoRevisada.java)
+
+| ID | Método | Caminho | Entrada | Pré-condição | Esperado | Observado | Situação |
+|---|---|---|---|---|---|---|---|
+| CT-R01 | abrirConexao | A'-C1 | - | fábrica disponível | conexão != null | conexão != null | PASSOU |
+| CT-R02 | abrirConexao | A'-C2 | - | fábrica lança SQLException | exceção: FalhaAcessoDadosException | exceção: FalhaAcessoDadosException | PASSOU |
+| CT-R03 | autenticar | B'-C1 | ana / segredo1 | usuário existe | true; ultimo=Ana Souza | true; ultimo=Ana Souza | PASSOU |
+| CT-R04 | autenticar | B'-C2 (hash não confere) | ana / errada | usuário existe | false | false | PASSOU |
+| CT-R05 | autenticar | B'-C3 (sem linha) | joao / x | usuário não existe | false | false | PASSOU |
+| CT-R06 | autenticar | B'-C4 (SQLException) | ana / segredo1 | consulta falha no banco | exceção: FalhaAcessoDadosException | exceção: FalhaAcessoDadosException | PASSOU |
+| CT-R07 | autenticar + abrirConexao | A'-C2 -> B' | ana / segredo1 | banco indisponível | exceção: FalhaAcessoDadosException | exceção: FalhaAcessoDadosException | PASSOU |
+| CT-R08 | autenticar (validação) | V-C2 | null / x | - | exceção: IllegalArgumentException | exceção: IllegalArgumentException | PASSOU |
+| CT-R09 | autenticar (validação) | V-C3 | ana / "   " | - | exceção: IllegalArgumentException | exceção: IllegalArgumentException | PASSOU |
+| CT-R10 | autenticar (limite) | V-C4 | usuario com 129 chars | - | exceção: IllegalArgumentException | exceção: IllegalArgumentException | PASSOU |
+| CT-R11 | autenticar (limite) | V-C1 + B'-C3 | usuario com 128 chars | - | false | false | PASSOU |
+| CT-R12 | autenticar | B'-C2 | ana / hash corrompido no banco | senha_hash inválido | false | false | PASSOU |
+| DF-R01 | autenticar | B'-C2 | ana / ' OR '1'='1 | - | false | false | PASSOU |
+| DF-R02 | autenticar | B'-C3 | admin' --  / qualquer | - | false | false | PASSOU |
+| DF-R03 | autenticar | B'-C1 depois B'-C2 | 1º ana/segredo1; 2º ana/errada | mesma instância | 2ª chamada=false | 2ª chamada=false | PASSOU |
+| DF-R04 | autenticar | B'-C1 depois B'-C2 | 1º ana/segredo1; 2º admin/errada | mesma instância | ultimo="" | ultimo="" | PASSOU |
+| DF-R05 | autenticar | B'-C1, C2, C3, C4 | 4 tentativas (inclui falha SQL) | - | recursos não fechados=0 | recursos não fechados=0 | PASSOU |
+| CT-R15 | autenticar | B'-C3 | admin' --  / x | inspeção do SQL enviado | SQL usa parâmetro ? | SQL usa parâmetro ? | PASSOU |
+| DF-R06 | FabricaConexaoJdbc | - | - | varredura de revisado/*.java | nenhuma credencial no código | nenhuma credencial no código | PASSOU |
+| DF-R08 | autenticar | V-C2 | null / null | - | exceção: IllegalArgumentException | exceção: IllegalArgumentException | PASSOU |
+| DF-R07 | autenticar + abrirConexao | A'-C2 -> B' | ana / segredo1 | banco indisponível | causa preservada: Connection refused | causa preservada: Connection refused | PASSOU |
+| DF-R09 | autenticar | B'-C1 | O'Brien / pw1 | usuário com apóstrofo existe | true | true | PASSOU |
+| CT-R13 | HashSenha | - | mesma senha 2x | - | hashes diferentes (salt) | hashes diferentes (salt) | PASSOU |
+| CT-R14 | FabricaConexaoJdbc | - | url null | variável de ambiente ausente | exceção: NullPointerException | exceção: NullPointerException | PASSOU |
+
+Total: 24 | Passou: 24 | Falhou: 0
+
